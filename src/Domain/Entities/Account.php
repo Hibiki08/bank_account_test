@@ -7,14 +7,14 @@ use App\Domain\ValueObjects\Money;
 
 class Account
 {
+    private ?CurrencyEnum $baseCurrency = null;
     private array $supportedCurrencies = [];
     /** @var array<CurrencyEnum, Money> */
     private array $balances = [];
 
     public function __construct(
         private string $accountId, 
-        private string $ownerId,
-        private ?CurrencyEnum $baseCurrency = null
+        private string $ownerId
     ) {}
 
     public function getId(): string
@@ -73,7 +73,7 @@ class Account
     {
     }
 
-    public function getBalance(?CurrencyEnum $currency): ?Money
+    public function getBalance(?CurrencyEnum $currency = null): ?Money
     {
         if ($currency !== null) {
             if (!in_array($currency, $this->supportedCurrencies, true)) {
@@ -83,6 +83,14 @@ class Account
             return $this->balances[$currency->value] ?? new Money($currency, 0.0);
         }
 
-        return null;
+        return $this->balances[$this->baseCurrency->value] ?? new Money($this->baseCurrency, 0.0);
+    }
+
+    public static function createNew(string $ownerId): self
+    {
+        $account = new self(uniqid(), $ownerId);
+        $account->addCurrency(CurrencyEnum::RUB);
+        $account->setBaseCurrency(CurrencyEnum::RUB);
+        return $account;
     }
 }

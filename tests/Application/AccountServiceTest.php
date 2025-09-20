@@ -29,6 +29,7 @@ class AccountServiceTest extends TestCase
 
     public function testScenario(): void
     {
+        // 1. Создание счета и базовые операции
         // Открыть новый счет
         $account = $this->accountService->createAccount(uniqid());
         $accountId = $account->getId();
@@ -51,8 +52,13 @@ class AccountServiceTest extends TestCase
         $this->accountService->deposit($accountId, new Money(CurrencyEnum::EUR, 50));
         $this->accountService->deposit($accountId, new Money(CurrencyEnum::USD, 40));
 
+
+        // 2. Получение балансов
+        $rubBalance = $this->accountService->getBalance($accountId);
+        $this->assertEquals(CurrencyEnum::RUB, $rubBalance->currency);
+        $this->assertEquals(1000, $rubBalance->amount);
+
         // Проверка балансов
-        $this->assertEquals(1000, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
         $this->assertEquals(50, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
         $this->assertEquals(40, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
     }

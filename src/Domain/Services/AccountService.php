@@ -8,6 +8,6 @@ class AccountService
 {
     public function createAccount(string $ownerId): Account
     {
-        return new Account(uniqid(), $ownerId);
+        return Account::createNew($ownerId);
     }
 }

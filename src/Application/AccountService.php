@@ -52,7 +52,7 @@ final class AccountService
         return $account->getSupportedCurrencies();
     }
 
-    public function getBalance(string $accountId, ?CurrencyEnum $currency): Money
+    public function getBalance(string $accountId, ?CurrencyEnum $currency = null): Money
     {
         $account = $this->accountRepository->getById($accountId);
         return $account->getBalance($currency);
