@@ -2,7 +2,7 @@
 
 namespace App\Domain\ValueObjects;
 
-final readonly class Money
+readonly class Money
 {
     public function __construct(
         public CurrencyEnum $currency,

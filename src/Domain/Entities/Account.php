@@ -3,24 +3,35 @@
 namespace App\Domain\Entities;
 
 use App\Domain\ValueObjects\CurrencyEnum;
+use App\Domain\ValueObjects\Money;
 
-final class Account
+class Account
 {
     private array $supportedCurrencies = [];
-    /** @var array<string, Money> */
+    /** @var array<CurrencyEnum, Money> */
     private array $balances = [];
 
     public function __construct(
         private string $accountId, 
-        private CurrencyEnum $baseCurrency
+        private string $ownerId,
+        private ?CurrencyEnum $baseCurrency = null
     ) {}
+
+    public function getId(): string
+    {
+        return $this->accountId;
+    }
 
     public function addCurrency(CurrencyEnum $currency): void
     {
+        if (!isset($this->supportedCurrencies[$currency->value])) {
+            $this->supportedCurrencies[$currency->value] = $currency;
+        }
     }
 
     public function disableCurrency(CurrencyEnum $currency): void
     {
+         unset($this->supportedCurrencies[$currency]);
     }
 
     public function getSupportedCurrencies(): array
@@ -30,24 +41,48 @@ final class Account
 
     public function setBaseCurrency(CurrencyEnum $currency): void
     {
+        if (!in_array($currency, $this->supportedCurrencies, true)) {
+            throw new \InvalidArgumentException("Currency {$currency->value} is not supported by this account.");
+        }
+
         $this->baseCurrency = $currency;
     }
 
-    public function getBaseCurrency(): CurrencyEnum
+    public function getBaseCurrency(): ?CurrencyEnum
     {
         return $this->baseCurrency;
     }
 
-    public function deposit(CurrencyEnum $currency, float $amount): void
+    public function deposit(Money $money): void
+    {
+        if (!in_array($money->currency, $this->supportedCurrencies, true)) {
+            throw new \InvalidArgumentException("Currency {$money->currency->value} is not supported by this account.");
+        }
+
+        if (!isset($this->balances[$money->currency->value])) {
+            $this->balances[$money->currency->value] = new Money($money->currency, 0.0);
+        }
+
+        $this->balances[$money->currency->value] = new Money(
+            $money->currency,
+            $money->amount + $this->balances[$money->currency->value]->amount
+        );
+    }
+
+    public function withdraw(Money $money): void
     {
     }
 
-    public function withdraw(CurrencyEnum $currency, float $amount): void
+    public function getBalance(?CurrencyEnum $currency): ?Money
     {
-    }
+        if ($currency !== null) {
+            if (!in_array($currency, $this->supportedCurrencies, true)) {
+                throw new \InvalidArgumentException("Currency {$currency->value} is not supported by this account.");
+            }
 
-    public function getBalance(CurrencyEnum $currency): float
-    {
-        return 0.0;
+            return $this->balances[$currency->value] ?? new Money($currency, 0.0);
+        }
+
+        return null;
     }
 }
