@@ -61,5 +61,15 @@ class AccountServiceTest extends TestCase
         // Проверка балансов
         $this->assertEquals(50, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
         $this->assertEquals(40, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
+
+        // 3. Пополнение/списание
+        $this->accountService->deposit($accountId, new Money(CurrencyEnum::RUB, 1000));
+        $this->accountService->deposit($accountId, new Money(CurrencyEnum::EUR, 50));
+        $this->accountService->withdraw($accountId, new Money(CurrencyEnum::USD, 10));
+
+        // Проверка балансов после операций
+        $this->assertEquals(2000, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
+        $this->assertEquals(100, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
+        $this->assertEquals(30, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
     }
 }

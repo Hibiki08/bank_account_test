@@ -67,5 +67,8 @@ final class AccountService
 
     public function withdraw(string $accountId, Money $money): void
     {
+        $account = $this->accountRepository->getById($accountId);
+        $account->withdraw($money);
+        $this->accountRepository->save($account);
     }
 }

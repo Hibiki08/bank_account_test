@@ -71,6 +71,18 @@ class Account
 
     public function withdraw(Money $money): void
     {
+        if (!in_array($money->currency, $this->supportedCurrencies, true)) {
+            throw new \InvalidArgumentException("Currency {$money->currency->value} is not supported by this account.");
+        }
+
+        if (!isset($this->balances[$money->currency->value]) || $this->balances[$money->currency->value]->amount < $money->amount) {
+            throw new \RuntimeException("Insufficient funds in currency {$money->currency->value}.");
+        }
+
+        $this->balances[$money->currency->value] = new Money(
+            $money->currency,
+            $this->balances[$money->currency->value]->amount - $money->amount
+        );
     }
 
     public function getBalance(?CurrencyEnum $currency = null): ?Money
