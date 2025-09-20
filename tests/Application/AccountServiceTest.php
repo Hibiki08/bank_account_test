@@ -5,7 +5,9 @@ namespace Tests\Application;
 use App\Application\AccountService;
 use App\Domain\Repositories\IAccountRepository;
 use App\Domain\Services\AccountService as DomainAccountService;
+use App\Domain\Services\CurrencyConversionService;
 use App\Domain\ValueObjects\CurrencyEnum;
+use App\Domain\ValueObjects\ExchangeRate;
 use App\Domain\ValueObjects\Money;
 use PHPUnit\Framework\TestCase;
 use Tests\Repositories\InMemoryAccountRepository;
@@ -71,5 +73,14 @@ class AccountServiceTest extends TestCase
         $this->assertEquals(2000, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
         $this->assertEquals(100, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
         $this->assertEquals(30, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
+
+        // 4. Установка курсов валют
+        $conversion = new CurrencyConversionService();
+        $conversion->setRate(new ExchangeRate(CurrencyEnum::EUR, CurrencyEnum::RUB, 150));
+        $conversion->setRate(new ExchangeRate(CurrencyEnum::USD, CurrencyEnum::RUB, 100));
+
+        // Проверка курсов
+        $this->assertEquals(150, $conversion->getRate(CurrencyEnum::EUR, CurrencyEnum::RUB)->rate);
+        $this->assertEquals(100, $conversion->getRate(CurrencyEnum::USD, CurrencyEnum::RUB)->rate);
     }
 }
