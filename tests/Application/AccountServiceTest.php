@@ -98,6 +98,13 @@ class AccountServiceTest extends TestCase
         // 7. Конвертация RUB → EUR
         $this->accountService->withdraw($accountId, new Money(CurrencyEnum::RUB, 1000));
         $this->accountService->deposit($accountId, new Money(CurrencyEnum::RUB, 1000));
-        $this->assertEquals(143.33, $balanceInEur->amount);
+        $this->assertEquals(143.33, $this->accountService->getBalance($accountId)->amount);
+
+        // 8. Смена курса EUR к RUB
+        $this->currencyConversionService->setRate(new ExchangeRate(CurrencyEnum::EUR, CurrencyEnum::RUB, 120));
+
+        // 9. Проверка, что баланс в EUR не изменился
+        $balanceAfterRateChange = $this->accountService->getBalance($accountId, CurrencyEnum::EUR);
+        $this->assertEquals(100, $balanceAfterRateChange->amount);
     }
 }
