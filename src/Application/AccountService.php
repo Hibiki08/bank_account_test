@@ -55,7 +55,7 @@ final class AccountService
     public function getBalance(string $accountId, ?CurrencyEnum $currency = null): Money
     {
         $account = $this->accountRepository->getById($accountId);
-        return $account->getBalance($currency);
+        return $this->accountService->getBalance($account, $currency);
     }
 
     public function deposit(string $accountId, Money $money): void

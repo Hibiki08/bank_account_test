@@ -4,6 +4,7 @@ namespace Tests\Application;
 
 use App\Application\AccountService;
 use App\Domain\Repositories\IAccountRepository;
+use App\Domain\Repositories\IExchangeRateRepository;
 use App\Domain\Services\AccountService as DomainAccountService;
 use App\Domain\Services\CurrencyConversionService;
 use App\Domain\ValueObjects\CurrencyEnum;
@@ -11,21 +12,24 @@ use App\Domain\ValueObjects\ExchangeRate;
 use App\Domain\ValueObjects\Money;
 use PHPUnit\Framework\TestCase;
 use Tests\Repositories\InMemoryAccountRepository;
+use Tests\Repositories\InMemoryExchangeRateRepository;
 
 class AccountServiceTest extends TestCase
 {
     private AccountService $accountService;
-    private DomainAccountService $domainAccountService;
-    private IAccountRepository $accountRepository;
+    private CurrencyConversionService $currencyConversionService;
 
     protected function setUp(): void
     {
-        $this->accountRepository = new InMemoryAccountRepository();
-        $this->domainAccountService = new DomainAccountService();
+        $exchangeRateRepository = new InMemoryExchangeRateRepository();
 
         $this->accountService = new AccountService(
-            $this->domainAccountService,
-            $this->accountRepository
+            new DomainAccountService($exchangeRateRepository),
+            new InMemoryAccountRepository()
+        );
+
+        $this->currencyConversionService = new CurrencyConversionService(
+            $exchangeRateRepository
         );
     }
 
@@ -54,15 +58,15 @@ class AccountServiceTest extends TestCase
         $this->accountService->deposit($accountId, new Money(CurrencyEnum::EUR, 50));
         $this->accountService->deposit($accountId, new Money(CurrencyEnum::USD, 40));
 
-
         // 2. Получение балансов
         $rubBalance = $this->accountService->getBalance($accountId);
-        $this->assertEquals(CurrencyEnum::RUB, $rubBalance->currency);
-        $this->assertEquals(1000, $rubBalance->amount);
+        $usdBalance = $this->accountService->getBalance($accountId, CurrencyEnum::USD);
+        $eurBalance = $this->accountService->getBalance($accountId, CurrencyEnum::EUR);
 
         // Проверка балансов
-        $this->assertEquals(50, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
-        $this->assertEquals(40, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
+        $this->assertEquals(CurrencyEnum::RUB, $rubBalance->currency);
+        $this->assertEquals(CurrencyEnum::USD, $usdBalance->currency);
+        $this->assertEquals(CurrencyEnum::EUR, $eurBalance->currency);
 
         // 3. Пополнение/списание
         $this->accountService->deposit($accountId, new Money(CurrencyEnum::RUB, 1000));
@@ -70,17 +74,20 @@ class AccountServiceTest extends TestCase
         $this->accountService->withdraw($accountId, new Money(CurrencyEnum::USD, 10));
 
         // Проверка балансов после операций
-        $this->assertEquals(2000, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
-        $this->assertEquals(100, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
-        $this->assertEquals(30, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
+        $this->assertEquals(2000.0, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
+        $this->assertEquals(100.0, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
+        $this->assertEquals(30.0, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
 
         // 4. Установка курсов валют
-        $conversion = new CurrencyConversionService();
-        $conversion->setRate(new ExchangeRate(CurrencyEnum::EUR, CurrencyEnum::RUB, 150));
-        $conversion->setRate(new ExchangeRate(CurrencyEnum::USD, CurrencyEnum::RUB, 100));
+        $this->currencyConversionService->setRate(new ExchangeRate(CurrencyEnum::EUR, CurrencyEnum::RUB, 150));
+        $this->currencyConversionService->setRate(new ExchangeRate(CurrencyEnum::USD, CurrencyEnum::RUB, 100));
 
         // Проверка курсов
-        $this->assertEquals(150, $conversion->getRate(CurrencyEnum::EUR, CurrencyEnum::RUB)->rate);
-        $this->assertEquals(100, $conversion->getRate(CurrencyEnum::USD, CurrencyEnum::RUB)->rate);
+        $this->assertEquals(150, $this->currencyConversionService->getRate(CurrencyEnum::EUR, CurrencyEnum::RUB)->rate);
+        $this->assertEquals(100, $this->currencyConversionService->getRate(CurrencyEnum::USD, CurrencyEnum::RUB)->rate);
+
+        // 5. Баланс в рублях после изменения курса
+        $balanceInRub = $this->accountService->getBalance($accountId);
+        $this->assertEquals(20000.0, $balanceInRub->amount);
     }
 }

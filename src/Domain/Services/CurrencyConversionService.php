@@ -2,28 +2,26 @@
 
 namespace App\Domain\Services;
 
+use App\Domain\Repositories\IExchangeRateRepository;
 use App\Domain\ValueObjects\CurrencyEnum;
 use App\Domain\ValueObjects\ExchangeRate;
 
 final class CurrencyConversionService
 {
-    /** @var array<string, ExchangeRate> */
-    private array $exchangeRates = [];
+    public function __construct(private IExchangeRateRepository $exchangeRateRepository) {}
 
     public function convert(float $amount, ExchangeRate $exchangeRate): float
     {
-        return 0.0;
+        return $amount * $exchangeRate->rate;
     }   
 
     public function setRate(ExchangeRate $exchangeRate): void
     {
-        $key = $exchangeRate->fromCurrency->value . '_' . $exchangeRate->toCurrency->value;
-        $this->exchangeRates[$key] = $exchangeRate;
+        $this->exchangeRateRepository->save($exchangeRate);
     }
 
     public function getRate(CurrencyEnum $fromCurrency, CurrencyEnum $toCurrency): ?ExchangeRate
     {
-        $key = $fromCurrency->value . '_' . $toCurrency->value;
-        return $this->exchangeRates[$key] ?? null;
+        return $this->exchangeRateRepository->getRate($fromCurrency, $toCurrency);
     }
 }

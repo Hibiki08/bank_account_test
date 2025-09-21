@@ -3,11 +3,56 @@
 namespace App\Domain\Services;
 
 use App\Domain\Entities\Account;
+use App\Domain\Repositories\IExchangeRateRepository;
+use App\Domain\ValueObjects\CurrencyEnum;
+use App\Domain\ValueObjects\Money;
 
 class AccountService
 {
+    private CurrencyConversionService $currencyConversionService;
+
+    public function __construct(IExchangeRateRepository $exchangeRateRepository) 
+    {
+        $this->currencyConversionService = new CurrencyConversionService($exchangeRateRepository);
+    }
+
     public function createAccount(string $ownerId): Account
     {
         return Account::createNew($ownerId);
+    }
+
+    public function getBalance(Account $account, ?CurrencyEnum $currency = null): Money
+    {
+        if ($currency !== null) {
+            return $account->getBalance($currency);
+        }
+
+        $baseCurrency = $account->getBaseCurrency();
+
+        if ($baseCurrency === null) {
+            throw new \RuntimeException("Base currency is not set for this account.");
+        }
+
+        $supportedCurrencies = $account->getSupportedCurrencies();
+
+        if (empty($supportedCurrencies)) {
+            throw new \RuntimeException("No supported currencies in this account.");
+        }
+
+        $sum = 0.0;
+        foreach ($supportedCurrencies as $acCurrency) {
+            if ($acCurrency === $account->getBaseCurrency()) {
+                $sum += (float)$account->getBalance($acCurrency)->amount;
+            } else {
+                $rate = $this->currencyConversionService->getRate($acCurrency, $account->getBaseCurrency());
+                if ($rate === null) {
+                    throw new \RuntimeException("No exchange rate from {$acCurrency->value} to {$account->getBaseCurrency()->value}.");
+                }
+                $convertedAmount = $this->currencyConversionService->convert($account->getBalance($acCurrency)->amount, $rate);
+                $sum += (float)$convertedAmount;
+            }
+        }
+
+        return new Money($baseCurrency, $sum);
     }
 }

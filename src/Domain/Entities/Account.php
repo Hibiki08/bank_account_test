@@ -2,6 +2,7 @@
 
 namespace App\Domain\Entities;
 
+use App\Domain\Services\CurrencyConversionService;
 use App\Domain\ValueObjects\CurrencyEnum;
 use App\Domain\ValueObjects\Money;
 
@@ -85,17 +86,13 @@ class Account
         );
     }
 
-    public function getBalance(?CurrencyEnum $currency = null): ?Money
+    public function getBalance(CurrencyEnum $currency): Money
     {
-        if ($currency !== null) {
-            if (!in_array($currency, $this->supportedCurrencies, true)) {
-                throw new \InvalidArgumentException("Currency {$currency->value} is not supported by this account.");
-            }
-
-            return $this->balances[$currency->value] ?? new Money($currency, 0.0);
+        if (!in_array($currency, $this->supportedCurrencies, true)) {
+            throw new \InvalidArgumentException("Currency {$currency->value} is not supported by this account.");
         }
 
-        return $this->balances[$this->baseCurrency->value] ?? new Money($this->baseCurrency, 0.0);
+        return $this->balances[$currency->value] ?? new Money($currency, 0.0);
     }
 
     public static function createNew(string $ownerId): self
