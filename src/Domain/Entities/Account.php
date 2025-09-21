@@ -2,7 +2,6 @@
 
 namespace App\Domain\Entities;
 
-use App\Domain\Services\CurrencyConversionService;
 use App\Domain\ValueObjects\CurrencyEnum;
 use App\Domain\ValueObjects\Money;
 
@@ -32,7 +31,11 @@ class Account
 
     public function disableCurrency(CurrencyEnum $currency): void
     {
-         unset($this->supportedCurrencies[$currency]);
+        if ($this->baseCurrency === $currency) {
+            throw new \InvalidArgumentException("Cannot disable the base currency of the account.");
+        }
+        
+        unset($this->supportedCurrencies[$currency->value]);
     }
 
     public function getSupportedCurrencies(): array

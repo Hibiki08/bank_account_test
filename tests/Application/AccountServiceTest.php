@@ -106,5 +106,16 @@ class AccountServiceTest extends TestCase
         // 9. Проверка, что баланс в EUR не изменился
         $balanceAfterRateChange = $this->accountService->getBalance($accountId, CurrencyEnum::EUR);
         $this->assertEquals(100, $balanceAfterRateChange->amount);
+
+        // 10. Отключение валют EUR и USD с переводом на RUB
+        $this->accountService->setBaseCurrency($accountId, CurrencyEnum::RUB);
+        $this->accountService->disableCurrency($accountId, CurrencyEnum::EUR);
+        $this->accountService->disableCurrency($accountId, CurrencyEnum::USD);
+
+        // Список поддерживаемых валют
+        $this->assertEqualsCanonicalizing([CurrencyEnum::RUB], $this->accountService->getSupportedCurrencies($accountId));
+
+        $finalBalance = $this->accountService->getBalance($accountId);
+        $this->assertEquals(17000, $finalBalance->amount);
     }
 }

@@ -31,6 +31,9 @@ final class AccountService
 
     public function disableCurrency(string $accountId, CurrencyEnum $currency): void
     {
+        $account = $this->accountRepository->getById($accountId);
+        $this->accountService->disableCurrency($account, $currency);
+        $this->accountRepository->save($account);
     }
 
     public function setBaseCurrency(string $accountId, CurrencyEnum $currency): void

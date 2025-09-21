@@ -87,4 +87,19 @@ class AccountService
         $newMoney = new Money($money->currency, $amount);
         $account->withdraw($newMoney);
     }
+
+    public function disableCurrency(Account $account, CurrencyEnum $currency): void
+    {
+        if ($account->getBaseCurrency() === $currency) {
+            throw new \InvalidArgumentException("Cannot disable the base currency of the account.");
+        }
+        
+        $disabledMoney = $account->getBalance($currency);
+        $amount = $this->currencyConversionService->convert(
+            $disabledMoney->amount,
+            $this->currencyConversionService->getRate($currency, $account->getBaseCurrency())
+        );
+        $account->disableCurrency($currency);
+        $this->deposit($account, new Money($account->getBaseCurrency(), $amount));
+    }
 }
