@@ -53,6 +53,6 @@ class AccountService
             }
         }
 
-        return new Money($baseCurrency, $sum);
+        return new Money($baseCurrency, number_format($sum, 2, '.', ''));
     }
 }

@@ -74,9 +74,9 @@ class AccountServiceTest extends TestCase
         $this->accountService->withdraw($accountId, new Money(CurrencyEnum::USD, 10));
 
         // Проверка балансов после операций
-        $this->assertEquals(2000.0, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
-        $this->assertEquals(100.0, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
-        $this->assertEquals(30.0, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
+        $this->assertEquals(2000.00, $this->accountService->getBalance($accountId, CurrencyEnum::RUB)->amount);
+        $this->assertEquals(100.00, $this->accountService->getBalance($accountId, CurrencyEnum::EUR)->amount);
+        $this->assertEquals(30.00, $this->accountService->getBalance($accountId, CurrencyEnum::USD)->amount);
 
         // 4. Установка курсов валют
         $this->currencyConversionService->setRate(new ExchangeRate(CurrencyEnum::EUR, CurrencyEnum::RUB, 150));
@@ -88,6 +88,11 @@ class AccountServiceTest extends TestCase
 
         // 5. Баланс в рублях после изменения курса
         $balanceInRub = $this->accountService->getBalance($accountId);
-        $this->assertEquals(20000.0, $balanceInRub->amount);
+        $this->assertEquals(20000.00, $balanceInRub->amount);
+
+        // 6. Смена основной валюты на EUR
+        $this->accountService->setBaseCurrency($accountId, CurrencyEnum::EUR);
+        $balanceInEur = $this->accountService->getBalance($accountId);
+        $this->assertEquals(143.33, $balanceInEur->amount);
     }
 }

@@ -29,7 +29,14 @@ class InMemoryExchangeRateRepository implements IExchangeRateRepository
         }
 
         $key = $exchangeRate->fromCurrency->value . '_' . $exchangeRate->toCurrency->value;
-        $this->storage[$key] = $exchangeRate->rate > 0 ? $exchangeRate : throw new \InvalidArgumentException("Exchange rate must be positive.");
+        $this->storage[$key] = $exchangeRate;
+
+        $revertedKey = $exchangeRate->toCurrency->value . '_' . $exchangeRate->fromCurrency->value;
+        $this->storage[$revertedKey] = new ExchangeRate(
+            $exchangeRate->toCurrency,
+            $exchangeRate->fromCurrency,
+            1 / $exchangeRate->rate
+        );
     }
     
     private function setDefaultRates(): void
