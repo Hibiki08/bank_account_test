@@ -55,4 +55,36 @@ class AccountService
 
         return new Money($baseCurrency, number_format($sum, 2, '.', ''));
     }
+
+    public function deposit(Account $account, Money $money): void
+    {
+        if ($money->currency === $account->getBaseCurrency()) {
+            $account->deposit($money);
+            return;
+        }
+
+        $amount = $this->currencyConversionService->convert(
+            $money->amount,
+            $this->currencyConversionService->getRate($money->currency, $account->getBaseCurrency())
+        );
+
+        $newMoney = new Money($money->currency, $amount);
+        $account->deposit($newMoney);
+    }
+
+    public function withdraw(Account $account, Money $money): void
+    {
+        if ($money->currency === $account->getBaseCurrency()) {
+            $account->withdraw($money);
+            return;
+        }
+
+        $amount = $this->currencyConversionService->convert(
+            $money->amount,
+            $this->currencyConversionService->getRate($money->currency, $account->getBaseCurrency())
+        );
+
+        $newMoney = new Money($money->currency, $amount);
+        $account->withdraw($newMoney);
+    }
 }
